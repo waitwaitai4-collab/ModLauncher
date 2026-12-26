@@ -1,0 +1,37 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: prepare
+        run: |
+          mkdir -p src/main/java/ru/alphabet src/main/resources
+          mv *.java src/main/java/ru/alphabet/
+          cat > src/main/resources/fabric.mod.json <<'EOF'
+          {
+            "schemaVersion": 1,
+            "id": "alphabetblocks",
+            "version": "1.0.0",
+            "name": "Alphabet Blocks",
+            "environment": "*",
+            "entrypoints": {
+              "main": ["ru.alphabet.AlphabetMod"],
+              "client": ["ru.alphabet.AlphabetClient"]
+            },
+            "depends": { "minecraft": "1.21.11", "fabric-api": "*" }
+          }
+          EOF
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - run: gradle build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod
+          path: build/libs/*.jar
